@@ -23,6 +23,10 @@ body {
   font: 1rem/1.65 var(--sans);
 }
 
+.site-header, main, .site-footer {
+  position: relative;
+  z-index: 1;
+}
 main { flex: 1; }
 .frame { width: min(100% - 3rem, 68rem); margin-inline: auto; }
 a { color: var(--accent); text-underline-offset: 0.22em; }

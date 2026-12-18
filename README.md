@@ -27,10 +27,4 @@ npm run dev
 
 将此项目的源文件提交到 [Einsamake.github.io](https://github.com/Einsamake/Einsamake.github.io)，在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。工作流会在推送至 `main` 时构建和发布，也可以在 **Actions → Blog on GitHub Pages → Run workflow** 手动触发。
 
-站点名称、简介、作者与域名集中在 [site.config.mjs](site.config.mjs)。关于页在 [src/pages/about.astro](src/pages/about.astro)，首页封面由 [src/pages/index.astro](src/pages/index.astro) 管理。复制到另一个账号的个人主页仓库时，更新站点配置和 Pages 发布设置即可。
-
-## 封面
-
-[misty-lake.webp](src/assets/misty-lake.webp) 由内置 ImageGen 生成，随后压缩为 WebP。生成提示词如下：
-
-> Create a wide 3:2 editorial cover photograph for a calm Chinese personal research and writing blog. A still lake in the foreground, shallow green-gray water, a low forested ridge with a few pines, distant mountain ridges dissolving into ivory fog, muted sage greens and warm grays, very soft overcast morning light. Quiet minimalist composition, dark ridge in lower half, subtle fine film grain, realistic landscape photography with the tonal restraint of ink wash. It will be shown beside the headline in a landscape frame, not behind the headline. No text, no watermark, no icons, no people, no buildings.
+站点名称、简介、作者与域名集中在 [site.config.mjs](site.config.mjs)。关于页在 [src/pages/about.astro](src/pages/about.astro)，首页的交互线框立方体由 [WireframeCube.astro](src/components/WireframeCube.astro) 用 Canvas 绘制。复制到另一个账号的个人主页仓库时，更新站点配置和 Pages 发布设置即可。

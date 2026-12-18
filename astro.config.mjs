@@ -11,6 +11,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [sitemap()],
   markdown: {
+    shikiConfig: { theme: 'github-light' },
     processor: unified({
       remarkPlugins: [remarkMath],
       rehypePlugins: [rehypeKatex],

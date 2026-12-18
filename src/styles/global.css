@@ -17,6 +17,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  isolation: isolate;
   background: var(--paper);
   color: var(--ink);
   font: 1rem/1.65 var(--sans);
@@ -81,13 +82,9 @@ a:hover { text-decoration-thickness: 0.13em; }
   font-size: 0.88rem;
 }
 
-.hero {
-  max-width: 32rem;
-  margin-inline: auto;
-  padding-block: clamp(1rem, 3vw, 2.5rem) clamp(2rem, 5vw, 4rem);
+.recent {
+  padding-block: clamp(2.4rem, 7vw, 5rem) clamp(3rem, 7vw, 5.5rem);
 }
-
-.recent { padding-block-end: clamp(3rem, 7vw, 5.5rem); }
 .section-heading {
   display: flex;
   align-items: baseline;

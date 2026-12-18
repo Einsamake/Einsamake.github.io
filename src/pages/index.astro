@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
-import WireframeCube from '../components/WireframeCube.astro';
 import { getPosts } from '../lib/posts';
 
 const posts = (await getPosts()).slice(0, 5);
@@ -9,9 +8,6 @@ const posts = (await getPosts()).slice(0, 5);
 
 <BaseLayout active="home">
   <div class="frame">
-    <div class="hero">
-      <WireframeCube />
-    </div>
     <section class="recent" aria-labelledby="recent-title">
       <div class="section-heading">
         <h1 id="recent-title">最近文章</h1>

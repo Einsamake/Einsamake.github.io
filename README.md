@@ -27,4 +27,4 @@ npm run dev
 
 将此项目的源文件提交到 [Einsamake.github.io](https://github.com/Einsamake/Einsamake.github.io)，在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。工作流会在推送至 `main` 时构建和发布，也可以在 **Actions → Blog on GitHub Pages → Run workflow** 手动触发。
 
-站点名称、简介、作者与域名集中在 [site.config.mjs](site.config.mjs)。关于页在 [src/pages/about.astro](src/pages/about.astro)，首页的交互线框立方体由 [WireframeCube.astro](src/components/WireframeCube.astro) 用 Canvas 绘制。复制到另一个账号的个人主页仓库时，更新站点配置和 Pages 发布设置即可。
+站点名称、简介、作者与域名集中在 [site.config.mjs](site.config.mjs)。关于页在 [src/pages/about.astro](src/pages/about.astro)，全站的线框立方体背景由 [WireframeBackground.astro](src/components/WireframeBackground.astro) 用 Canvas 绘制。复制到另一个账号的个人主页仓库时，更新站点配置和 Pages 发布设置即可。

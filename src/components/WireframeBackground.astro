@@ -1,0 +1,175 @@
+<div class="wireframe-background" aria-hidden="true">
+  <canvas data-wireframe-background></canvas>
+</div>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-wireframe-background]');
+  const context = canvas?.getContext('2d');
+
+  if (canvas && context) {
+    const vertices = [
+      [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+      [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+    ] as const;
+    const normals = [
+      [-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1],
+    ] as const;
+    // An edge is identified by its two vertices and its two adjacent faces.
+    const edges = [
+      [0, 1, 2, 4], [1, 2, 1, 4], [2, 3, 3, 4], [3, 0, 0, 4],
+      [4, 5, 2, 5], [5, 6, 1, 5], [6, 7, 3, 5], [7, 4, 0, 5],
+      [0, 4, 0, 2], [1, 5, 1, 2], [2, 6, 1, 3], [3, 7, 0, 3],
+    ] as const;
+
+    const desktop = [
+      { x: 0.78, y: 0.40, size: 0.44, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.15 },
+      { x: 0.94, y: 0.59, size: 0.21, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.13 },
+      { x: 0.63, y: 0.64, size: 0.16, yaw: -0.86, pitch: 0.3, roll: 0.12, opacity: 0.11 },
+      { x: 0.12, y: 0.74, size: 0.31, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.13 },
+      { x: 0.32, y: 0.55, size: 0.12, yaw: 0.55, pitch: 0.47, roll: 0.05, opacity: 0.10 },
+    ];
+    const mobile = [
+      { x: 0.81, y: 0.38, size: 0.63, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.14 },
+      { x: 0.19, y: 0.68, size: 0.42, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.12 },
+      { x: 0.76, y: 0.76, size: 0.24, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.11 },
+    ];
+
+    type Cube = (typeof desktop)[number];
+    let hitAreas: { cube: Cube; left: number; right: number; top: number; bottom: number }[] = [];
+    let drag: { cube: Cube; id: number; x: number; y: number } | undefined;
+
+    const draw = () => {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      context.strokeStyle = context.fillStyle = '#111';
+      context.lineCap = 'round';
+
+      const cameraDistance = 5.5;
+      const cubes = width > 672 ? desktop : mobile;
+      hitAreas = cubes.map((cube) => {
+        const cosYaw = Math.cos(cube.yaw);
+        const sinYaw = Math.sin(cube.yaw);
+        const cosPitch = Math.cos(cube.pitch);
+        const sinPitch = Math.sin(cube.pitch);
+        const cosRoll = Math.cos(cube.roll);
+        const sinRoll = Math.sin(cube.roll);
+        const rotate = ([x, y, z]: readonly [number, number, number]) => {
+          const horizontal = x * cosYaw + z * sinYaw;
+          const depth = z * cosYaw - x * sinYaw;
+          const vertical = y * cosPitch - depth * sinPitch;
+          return [
+            horizontal * cosRoll - vertical * sinRoll,
+            horizontal * sinRoll + vertical * cosRoll,
+            y * sinPitch + depth * cosPitch,
+          ] as const;
+        };
+
+        const focalLength = Math.min(width, height) * cube.size * 1.65;
+        const points = vertices.map((vertex) => {
+          const [x, y, z] = rotate(vertex);
+          const scale = focalLength / (cameraDistance - z);
+          return { x: cube.x * width + x * scale, y: cube.y * height - y * scale };
+        });
+        const visibleFaces = normals.map((normal) => rotate(normal)[2] * cameraDistance > 1);
+        const visibleVertices = new Set<number>();
+
+        for (const front of [false, true]) {
+          context.beginPath();
+          for (const [start, end, faceA, faceB] of edges) {
+            if ((visibleFaces[faceA] || visibleFaces[faceB]) !== front) continue;
+            context.moveTo(points[start].x, points[start].y);
+            context.lineTo(points[end].x, points[end].y);
+            if (front) {
+              visibleVertices.add(start);
+              visibleVertices.add(end);
+            }
+          }
+          context.globalAlpha = front ? cube.opacity : cube.opacity * 0.55;
+          context.lineWidth = front ? 1.2 : 1;
+          context.setLineDash(front ? [] : [3, 5]);
+          context.stroke();
+        }
+
+        context.globalAlpha = cube.opacity;
+        for (const index of visibleVertices) {
+          const { x, y } = points[index];
+          context.beginPath();
+          context.arc(x, y, 1.6, 0, Math.PI * 2);
+          context.fill();
+        }
+
+        return {
+          cube,
+          left: Math.min(...points.map(({ x }) => x)),
+          right: Math.max(...points.map(({ x }) => x)),
+          top: Math.min(...points.map(({ y }) => y)),
+          bottom: Math.max(...points.map(({ y }) => y)),
+        };
+      });
+    };
+
+    window.addEventListener('pointerdown', (event) => {
+      if (drag || !event.isPrimary || event.button !== 0 ||
+        !(event.target instanceof Element) || !event.target.matches('main, main .frame, .recent')) return;
+
+      const { clientX: x, clientY: y } = event;
+      const hit = hitAreas.find(({ left, right, top, bottom }) =>
+        x >= left && x <= right && y >= top && y <= bottom);
+
+      if (hit) drag = { cube: hit.cube, id: event.pointerId, x, y };
+    }, { passive: true });
+
+    window.addEventListener('pointermove', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (!(event.buttons & 1)) {
+        drag = undefined;
+        return;
+      }
+
+      const { clientX: x, clientY: y } = event;
+      drag.cube.yaw = (drag.cube.yaw + (x - drag.x) * 0.01) % (Math.PI * 2);
+      drag.cube.pitch = Math.max(-1.5, Math.min(1.5, drag.cube.pitch + (y - drag.y) * 0.01));
+      drag.x = x;
+      drag.y = y;
+      draw();
+    }, { passive: true });
+
+    const endDrag = (event: PointerEvent) => {
+      if (drag?.id === event.pointerId) drag = undefined;
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    new ResizeObserver(draw).observe(canvas);
+    draw();
+  }
+</script>
+
+<style>
+  .wireframe-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .wireframe-background::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: radial-gradient(circle, #c5c5c5 0.7px, transparent 0.95px) 0 0 / 17px 17px;
+    mask-image: radial-gradient(ellipse 35% 45% at 80% 41%, #000 15%, transparent),
+      radial-gradient(ellipse 26% 29% at 12% 76%, #000 12%, transparent);
+    opacity: 0.4;
+  }
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+</style>

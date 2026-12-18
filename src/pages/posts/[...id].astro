@@ -1,0 +1,47 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPosts, tagUrl } from '../../lib/posts';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, date, tags, description, draft } = post.data;
+const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
+---
+
+<BaseLayout title={title} description={description} article noindex={draft}>
+  <article class="frame article">
+    <header class="article-header">
+      <a class="back-link" href="/archive/">← 文章归档</a>
+      <h1>{title}</h1>
+      <p class="article-description">{description}</p>
+      <div class="article-meta">
+        <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+        {draft && <span class="draft">草稿</span>}
+        {tags.length > 0 && (
+          <ul class="tags" aria-label="文章标签">
+            {[...new Set(tags)].map((tag) => <li><a href={tagUrl(tag)}>{tag}</a></li>)}
+          </ul>
+        )}
+      </div>
+    </header>
+    {contents.length > 1 && (
+      <details class="toc" open>
+        <summary>目录</summary>
+        <ul>
+          {contents.map(({ slug, text, depth }) => (
+            <li class:list={{ 'toc-subheading': depth === 3 }}><a href={`#${slug}`}>{text}</a></li>
+          ))}
+        </ul>
+      </details>
+    )}
+    <div class="prose"><Content /></div>
+  </article>
+</BaseLayout>

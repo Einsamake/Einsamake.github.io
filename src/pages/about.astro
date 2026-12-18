@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../../site.config.mjs';
+---
+
+<BaseLayout title="关于" active="about">
+  <div class="frame reading-section">
+    <h1>关于</h1>
+    <div class="prose">
+      <p>这里是 {site.author} 的个人博客，{site.description}</p>
+      <p>也可以在 <a href={site.github}>GitHub</a> 找到我，或通过 <a href="/rss.xml">RSS</a> 订阅文章。</p>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, postUrl, tagUrl } from '../lib/posts';
+
+interface Props {
+  posts: CollectionEntry<'posts'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+  {posts.map(({ id, data }) => (
+    <li class="post-list__item">
+      <time datetime={data.date.toISOString().slice(0, 10)}>{formatDate(data.date)}</time>
+      <div>
+        <a class="post-title" href={postUrl(id)}>{data.title}</a>
+        {data.draft && <span class="draft">草稿</span>}
+        <p>{data.description}</p>
+        {data.tags.length > 0 && (
+          <ul class="tags" aria-label="文章标签">
+            {[...new Set(data.tags)].map((tag) => <li><a href={tagUrl(tag)}>{tag}</a></li>)}
+          </ul>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

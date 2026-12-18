@@ -3,23 +3,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import WireframeCube from '../components/WireframeCube.astro';
 import { getPosts } from '../lib/posts';
-import { site } from '../../site.config.mjs';
 
 const posts = (await getPosts()).slice(0, 5);
 ---
 
 <BaseLayout active="home">
   <div class="frame">
-    <section class="hero" aria-labelledby="site-title">
-      <div class="hero__copy">
-        <h1 id="site-title">{site.title}</h1>
-        <p>{site.description}</p>
-      </div>
+    <div class="hero">
       <WireframeCube />
-    </section>
+    </div>
     <section class="recent" aria-labelledby="recent-title">
       <div class="section-heading">
-        <h2 id="recent-title">最近文章</h2>
+        <h1 id="recent-title">最近文章</h1>
         <a href="/archive/">全部文章 <span aria-hidden="true">↗</span></a>
       </div>
       {posts.length ? <PostList posts={posts} /> : <p class="empty">暂无已发布的文章。</p>}

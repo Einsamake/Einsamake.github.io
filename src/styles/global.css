@@ -82,19 +82,10 @@ a:hover { text-decoration-thickness: 0.13em; }
 }
 
 .hero {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: clamp(1.6rem, 5vw, 4.5rem);
-  padding-block: clamp(2.5rem, 6vw, 4.75rem);
+  max-width: 32rem;
+  margin-inline: auto;
+  padding-block: clamp(1rem, 3vw, 2.5rem) clamp(2rem, 5vw, 4rem);
 }
-.hero h1 {
-  margin: 0;
-  font: 500 clamp(2.65rem, 6vw, 4.45rem)/1.1 var(--serif);
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-.hero p { margin: 1.2rem 0 0; color: var(--muted); font-size: clamp(1rem, 2vw, 1.17rem); }
 
 .recent { padding-block-end: clamp(3rem, 7vw, 5.5rem); }
 .section-heading {
@@ -105,7 +96,7 @@ a:hover { text-decoration-thickness: 0.13em; }
   padding-block-end: 0.85rem;
   border-block-end: 1px solid var(--line);
 }
-.section-heading h2, .year-group h2 {
+.section-heading h1, .year-group h2 {
   margin: 0;
   font: 600 1.45rem/1.3 var(--serif);
 }
@@ -175,7 +166,5 @@ a:hover { text-decoration-thickness: 0.13em; }
 
 @media (max-width: 42rem) {
   .frame { width: calc(100% - 2rem); }
-  .hero { grid-template-columns: 1fr; gap: 0.5rem; padding-block-end: 2rem; }
-  .hero h1 { text-wrap: wrap; }
   .post-list__item { grid-template-columns: 1fr; row-gap: 0.25rem; }
 }

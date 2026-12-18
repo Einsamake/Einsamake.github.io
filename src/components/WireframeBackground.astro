@@ -1,4 +1,4 @@
-<div class="wireframe-background" aria-hidden="true">
+<div class="wireframe-background" aria-hidden="true" transition:persist="blog-wireframe-background">
   <canvas data-wireframe-background></canvas>
 </div>
 
@@ -45,9 +45,8 @@
     const fullTurn = 2 * Math.PI;
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const getCubes = (width: number) => width > 672 ? desktop : mobile;
-    const readingColumn = document.querySelector('main :is(.article, .reading-section)');
     let hitAreas: { cube: Cube; left: number; right: number; top: number; bottom: number }[] = [];
-    let readingInset: number | undefined;
+    let contentInset: number | undefined;
     let sceneTime = 0;
     let selected: Cube | undefined;
     let drag: { cube: Cube; id: number; x: number; y: number } | undefined;
@@ -80,7 +79,7 @@
           bend: cube.bend,
         };
       });
-      drawSideParticles(context, { width, height, time: sceneTime, readingInset, cubes: poses });
+      drawSideParticles(context, { width, height, time: sceneTime, contentInset, cubes: poses });
       context.strokeStyle = context.fillStyle = '#111';
       context.lineCap = 'round';
 
@@ -220,10 +219,12 @@
     document.addEventListener('visibilitychange', syncAnimation);
     motionPreference.addEventListener('change', syncAnimation);
     const resize = () => {
-      const rect = readingColumn?.getBoundingClientRect();
-      readingInset = rect ? Math.max(1, Math.min(rect.left, canvas.clientWidth - rect.right)) : undefined;
+      // The shared footer gives the same outer gutters on every content page.
+      const frame = document.querySelector('.site-footer')?.getBoundingClientRect();
+      contentInset = frame ? Math.max(1, Math.min(frame.left, canvas.clientWidth - frame.right)) : undefined;
       draw();
     };
+    document.addEventListener('astro:page-load', resize);
     new ResizeObserver(resize).observe(canvas);
     resize();
     syncAnimation();

@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   --paper: #fff;
   --panel: #f5f5f5;
   --ink: #111;

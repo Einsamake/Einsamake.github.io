@@ -22,21 +22,27 @@
     ] as const;
 
     const desktop = [
-      { x: 0.78, y: 0.40, size: 0.44, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.15 },
-      { x: 0.94, y: 0.59, size: 0.21, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.13 },
-      { x: 0.63, y: 0.64, size: 0.16, yaw: -0.86, pitch: 0.3, roll: 0.12, opacity: 0.11 },
-      { x: 0.12, y: 0.74, size: 0.31, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.13 },
-      { x: 0.32, y: 0.55, size: 0.12, yaw: 0.55, pitch: 0.47, roll: 0.05, opacity: 0.10 },
+      { x: 0.78, y: 0.40, size: 0.44, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.15, speed: 0.16 },
+      { x: 0.94, y: 0.59, size: 0.21, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.13, speed: -0.22 },
+      { x: 0.63, y: 0.64, size: 0.16, yaw: -0.86, pitch: 0.3, roll: 0.12, opacity: 0.11, speed: 0.24 },
+      { x: 0.12, y: 0.74, size: 0.31, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.13, speed: -0.13 },
+      { x: 0.32, y: 0.55, size: 0.12, yaw: 0.55, pitch: 0.47, roll: 0.05, opacity: 0.10, speed: 0.19 },
     ];
     const mobile = [
-      { x: 0.81, y: 0.38, size: 0.63, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.14 },
-      { x: 0.19, y: 0.68, size: 0.42, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.12 },
-      { x: 0.76, y: 0.76, size: 0.24, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.11 },
+      { x: 0.81, y: 0.38, size: 0.63, yaw: -0.64, pitch: 0.45, roll: -0.06, opacity: 0.14, speed: 0.16 },
+      { x: 0.19, y: 0.68, size: 0.42, yaw: -0.47, pitch: 0.58, roll: -0.16, opacity: 0.12, speed: -0.13 },
+      { x: 0.76, y: 0.76, size: 0.24, yaw: 0.61, pitch: 0.55, roll: 0.17, opacity: 0.11, speed: 0.22 },
     ];
 
     type Cube = (typeof desktop)[number];
+    const fullTurn = 2 * Math.PI;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const getCubes = (width: number) => width > 672 ? desktop : mobile;
     let hitAreas: { cube: Cube; left: number; right: number; top: number; bottom: number }[] = [];
+    let selected: Cube | undefined;
     let drag: { cube: Cube; id: number; x: number; y: number } | undefined;
+    let animationFrame: number | undefined;
+    let lastFrameTime: number | undefined;
 
     const draw = () => {
       const width = canvas.clientWidth;
@@ -56,8 +62,7 @@
       context.lineCap = 'round';
 
       const cameraDistance = 5.5;
-      const cubes = width > 672 ? desktop : mobile;
-      hitAreas = cubes.map((cube) => {
+      hitAreas = getCubes(width).map((cube) => {
         const cosYaw = Math.cos(cube.yaw);
         const sinYaw = Math.sin(cube.yaw);
         const cosPitch = Math.cos(cube.pitch);
@@ -83,6 +88,9 @@
         });
         const visibleFaces = normals.map((normal) => rotate(normal)[2] * cameraDistance > 1);
         const visibleVertices = new Set<number>();
+        const isSelected = cube === selected;
+        const opacity = cube.opacity + (isSelected ? 0.12 : 0);
+        const frontWidth = isSelected ? 1.5 : 1.2;
 
         for (const front of [false, true]) {
           context.beginPath();
@@ -95,13 +103,13 @@
               visibleVertices.add(end);
             }
           }
-          context.globalAlpha = front ? cube.opacity : cube.opacity * 0.55;
-          context.lineWidth = front ? 1.2 : 1;
+          context.globalAlpha = front ? opacity : opacity * 0.55;
+          context.lineWidth = front ? frontWidth : 1;
           context.setLineDash(front ? [] : [3, 5]);
           context.stroke();
         }
 
-        context.globalAlpha = cube.opacity;
+        context.globalAlpha = opacity;
         for (const index of visibleVertices) {
           const { x, y } = points[index];
           context.beginPath();
@@ -119,15 +127,42 @@
       });
     };
 
+    const animate = (time: number) => {
+      lastFrameTime ??= time;
+      const elapsed = time - lastFrameTime;
+      if (elapsed >= 1000 / 30) {
+        const seconds = Math.min(elapsed / 1000, 0.08);
+        for (const cube of getCubes(canvas.clientWidth)) {
+          if (cube !== drag?.cube) cube.yaw = (cube.yaw + cube.speed * seconds) % fullTurn;
+        }
+        draw();
+        lastFrameTime = time;
+      }
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    const syncAnimation = () => {
+      if (document.hidden || motionPreference.matches) {
+        if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+        animationFrame = undefined;
+        lastFrameTime = undefined;
+        if (document.hidden) drag = undefined;
+      } else if (animationFrame === undefined) {
+        animationFrame = requestAnimationFrame(animate);
+      }
+    };
+
     window.addEventListener('pointerdown', (event) => {
       if (drag || !event.isPrimary || event.button !== 0 ||
         !(event.target instanceof Element) || !event.target.matches('main, main .frame, .recent')) return;
 
       const { clientX: x, clientY: y } = event;
-      const hit = hitAreas.find(({ left, right, top, bottom }) =>
+      const hit = hitAreas.findLast(({ left, right, top, bottom }) =>
         x >= left && x <= right && y >= top && y <= bottom);
 
+      selected = hit?.cube;
       if (hit) drag = { cube: hit.cube, id: event.pointerId, x, y };
+      draw();
     }, { passive: true });
 
     window.addEventListener('pointermove', (event) => {
@@ -138,11 +173,11 @@
       }
 
       const { clientX: x, clientY: y } = event;
-      drag.cube.yaw = (drag.cube.yaw + (x - drag.x) * 0.01) % (Math.PI * 2);
+      drag.cube.yaw = (drag.cube.yaw + (x - drag.x) * 0.01) % fullTurn;
       drag.cube.pitch = Math.max(-1.5, Math.min(1.5, drag.cube.pitch + (y - drag.y) * 0.01));
       drag.x = x;
       drag.y = y;
-      draw();
+      if (animationFrame === undefined) draw();
     }, { passive: true });
 
     const endDrag = (event: PointerEvent) => {
@@ -150,8 +185,11 @@
     };
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
+    document.addEventListener('visibilitychange', syncAnimation);
+    motionPreference.addEventListener('change', syncAnimation);
     new ResizeObserver(draw).observe(canvas);
     draw();
+    syncAnimation();
   }
 </script>
 
